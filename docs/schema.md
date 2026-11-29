@@ -37,6 +37,8 @@ PostgreSQL 사용. 마이그레이션 파일 기준으로 작성.
 | password                | varchar   |                  | bcrypt                         |
 | user_role               | varchar   | default: GENERAL | 회원 구분 (GENERAL/TEST/ADMIN) |
 | remember_token          | varchar   | nullable         |                                |
+| terms_agreed_at         | timestamp | nullable         | 이용약관 동의 시각 (회원가입)  |
+| privacy_agreed_at       | timestamp | nullable         | 개인정보 수집·이용 동의 시각   |
 | created_at / updated_at | timestamp |                  |                                |
 
 ---

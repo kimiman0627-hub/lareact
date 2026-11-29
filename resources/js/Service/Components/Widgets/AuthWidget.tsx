@@ -19,84 +19,26 @@ function LoginForm() {
         });
     };
 
+    const inputCls =
+        "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10";
+
     return (
-        <form onSubmit={handleSubmit} className="space-y-2.5 px-4 py-3">
-            <div>
-                <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)}
-                    placeholder="이메일"
-                    className="w-full text-sm border border-gray-200 rounded px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-200 transition"
-                    autoComplete="email" />
-                {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
-            </div>
-            <div>
-                <input type="password" value={form.password} onChange={(e) => set("password", e.target.value)}
-                    placeholder="비밀번호"
-                    className="w-full text-sm border border-gray-200 rounded px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-200 transition"
-                    autoComplete="current-password" />
-                {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password}</p>}
-            </div>
-            <button type="submit" disabled={loading}
-                className="w-full text-sm bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-2 rounded transition">
+        <form onSubmit={handleSubmit} className="space-y-2 p-4" noValidate>
+            <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)}
+                placeholder="이메일" aria-label="이메일" autoComplete="email" className={inputCls} />
+            <input type="password" value={form.password} onChange={(e) => set("password", e.target.value)}
+                placeholder="비밀번호" aria-label="비밀번호" autoComplete="current-password" className={inputCls} />
+            {(errors.email || errors.password) && (
+                <p className="px-0.5 text-xs text-red-500">{errors.email || errors.password}</p>
+            )}
+            <button type="submit" disabled={loading || !form.email || !form.password}
+                className="h-10 w-full rounded-lg bg-blue-600 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
                 {loading ? "로그인 중..." : "로그인"}
             </button>
-            <div className="text-center">
-                <Link href="/register" className="text-xs text-blue-500 hover:text-blue-700 transition">
-                    아직 계정이 없으신가요? 회원가입
-                </Link>
-            </div>
-        </form>
-    );
-}
-
-function RegisterForm() {
-    const [form, setForm] = useState({ name: "", email: "", password: "", password_confirmation: "" });
-    const [errors, setErrors] = useState<Record<string, string>>({});
-    const [loading, setLoading] = useState(false);
-
-    const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
-
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        setErrors({});
-        http.post("/register", form, {
-            onLoading: setLoading,
-            onError: (errs) => setErrors(errs as Record<string, string>),
-        });
-    };
-
-    return (
-        <form onSubmit={handleSubmit} className="space-y-2.5 px-4 py-3">
-            <div>
-                <input type="text" value={form.name} onChange={(e) => set("name", e.target.value)}
-                    placeholder="닉네임"
-                    className="w-full text-sm border border-gray-200 rounded px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-200 transition"
-                    autoComplete="username" />
-                {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
-            </div>
-            <div>
-                <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)}
-                    placeholder="이메일"
-                    className="w-full text-sm border border-gray-200 rounded px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-200 transition"
-                    autoComplete="email" />
-                {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
-            </div>
-            <div>
-                <input type="password" value={form.password} onChange={(e) => set("password", e.target.value)}
-                    placeholder="비밀번호"
-                    className="w-full text-sm border border-gray-200 rounded px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-200 transition"
-                    autoComplete="new-password" />
-                {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password}</p>}
-            </div>
-            <div>
-                <input type="password" value={form.password_confirmation} onChange={(e) => set("password_confirmation", e.target.value)}
-                    placeholder="비밀번호 확인"
-                    className="w-full text-sm border border-gray-200 rounded px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-200 transition"
-                    autoComplete="new-password" />
-            </div>
-            <button type="submit" disabled={loading}
-                className="w-full text-sm bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-2 rounded transition">
-                {loading ? "가입 중..." : "무료 가입"}
-            </button>
+            <Link href="/register"
+                className="flex h-10 w-full items-center justify-center rounded-lg border border-slate-200 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900">
+                회원가입
+            </Link>
         </form>
     );
 }
@@ -139,7 +81,6 @@ function UserPanel({ user }: UserPanelProps) {
 
 export default function AuthWidget() {
     const { auth } = usePage<SharedProps>().props;
-    const [tab, setTab] = useState<"login" | "register">("login");
 
     if (auth?.user) {
         return (
@@ -154,17 +95,11 @@ export default function AuthWidget() {
 
     return (
         <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
-            <div className="flex border-b border-gray-100">
-                <button onClick={() => setTab("login")}
-                    className={`flex-1 text-xs font-semibold py-2.5 transition ${tab === "login" ? "text-blue-600 border-b-2 border-blue-500 bg-white" : "text-slate-500 hover:text-slate-700 bg-slate-50"}`}>
-                    로그인
-                </button>
-                <button onClick={() => setTab("register")}
-                    className={`flex-1 text-xs font-semibold py-2.5 transition ${tab === "register" ? "text-blue-600 border-b-2 border-blue-500 bg-white" : "text-slate-500 hover:text-slate-700 bg-slate-50"}`}>
-                    회원가입
-                </button>
+            <div className="px-4 pt-4">
+                <p className="text-sm font-bold text-slate-800">로그인</p>
+                <p className="mt-0.5 text-xs text-slate-400">로그인하고 출석 포인트를 받아보세요</p>
             </div>
-            {tab === "login" ? <LoginForm /> : <RegisterForm />}
+            <LoginForm />
         </div>
     );
 }

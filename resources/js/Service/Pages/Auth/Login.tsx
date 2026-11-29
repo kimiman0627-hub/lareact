@@ -1,49 +1,76 @@
 import React, { useState } from "react";
-import { http } from "@/Utils/http";
 import { Link } from "@inertiajs/react";
+import { http } from "@/Utils/http";
 import ServiceLayout from "../../Layouts/ServiceLayout";
+import { AuthAlert, AuthButton, AuthCard, AuthField } from "@/Service/Components/Auth/AuthUI";
 
 export default function Login() {
     const [values, setValues] = useState({ email: "", password: "" });
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
 
+    const set = (k: keyof typeof values, v: string) => setValues((s) => ({ ...s, [k]: v }));
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        setErrors({});
         setProcessing(true);
         http.post("/login", values, {
-            onError: (err) => setErrors(err as Record<string, string>),
+            onError: (err) => {
+                setErrors(err as Record<string, string>);
+                setValues((s) => ({ ...s, password: "" }));
+            },
             onFinish: () => setProcessing(false),
         });
     };
 
+    // "이메일 또는 비밀번호가 일치하지 않습니다" 는 폼 상단에, 형식 오류는 칸 아래에
+    const credentialError = errors.email?.includes("일치") ? errors.email : undefined;
+
     return (
-        <ServiceLayout>
-            <div className="max-w-md mx-auto mt-10 p-6 bg-white shadow rounded-lg border border-gray-100">
-                <h2 className="text-2xl font-bold mb-6 text-gray-800">로그인</h2>
-                <form onSubmit={submit}>
-                    <div className="mb-4">
-                        <label className="block text-sm font-medium text-gray-700">이메일</label>
-                        <input type="email" value={values.email}
-                            onChange={(e) => setValues({ ...values, email: e.target.value })}
-                            className="w-full mt-1 p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none" />
-                        {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
+        <ServiceLayout sidebar={false}>
+            <AuthCard
+                title="로그인"
+                subtitle="KRLived에 오신 것을 환영합니다"
+                footer={
+                    <>
+                        아직 회원이 아니신가요?{" "}
+                        <Link href="/register" className="font-semibold text-blue-600 hover:text-blue-700">
+                            회원가입
+                        </Link>
+                    </>
+                }
+            >
+                <form onSubmit={submit} className="space-y-4" noValidate>
+                    <AuthAlert message={credentialError} />
+                    <AuthField
+                        label="이메일"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        autoFocus
+                        placeholder="example@email.com"
+                        value={values.email}
+                        onChange={(e) => set("email", e.target.value)}
+                        error={credentialError ? undefined : errors.email}
+                    />
+                    <AuthField
+                        label="비밀번호"
+                        name="password"
+                        type="password"
+                        autoComplete="current-password"
+                        placeholder="비밀번호를 입력하세요"
+                        value={values.password}
+                        onChange={(e) => set("password", e.target.value)}
+                        error={errors.password}
+                    />
+                    <div className="pt-1">
+                        <AuthButton loading={processing} disabled={!values.email || !values.password}>
+                            {processing ? "로그인 중..." : "로그인"}
+                        </AuthButton>
                     </div>
-                    <div className="mb-6">
-                        <label className="block text-sm font-medium text-gray-700">비밀번호</label>
-                        <input type="password" value={values.password}
-                            onChange={(e) => setValues({ ...values, password: e.target.value })}
-                            className="w-full mt-1 p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none" />
-                    </div>
-                    <button disabled={processing}
-                        className="w-full py-2 bg-blue-600 text-white rounded font-bold hover:bg-blue-700 transition">
-                        {processing ? "로그인 중..." : "로그인"}
-                    </button>
                 </form>
-                <div className="mt-4 text-center">
-                    <Link href="/register" className="text-sm text-blue-600 hover:underline">회원가입</Link>
-                </div>
-            </div>
+            </AuthCard>
         </ServiceLayout>
     );
 }

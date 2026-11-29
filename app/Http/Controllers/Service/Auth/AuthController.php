@@ -24,15 +24,32 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
+            'name'          => 'required|string|min:2|max:20|unique:users,name',
+            'email'         => 'required|string|email|max:255|unique:users',
+            'password'      => 'required|string|min:8|confirmed',
+            'agree_terms'   => 'accepted',
+            'agree_privacy' => 'accepted',
+        ], [
+            'name.required'          => '닉네임을 입력해 주세요.',
+            'name.min'               => '닉네임은 2자 이상이어야 합니다.',
+            'name.max'               => '닉네임은 20자 이하로 입력해 주세요.',
+            'name.unique'            => '이미 사용 중인 닉네임입니다.',
+            'email.required'         => '이메일을 입력해 주세요.',
+            'email.email'            => '올바른 이메일 형식이 아닙니다.',
+            'email.unique'           => '이미 가입된 이메일입니다.',
+            'password.required'      => '비밀번호를 입력해 주세요.',
+            'password.min'           => '비밀번호는 8자 이상이어야 합니다.',
+            'password.confirmed'     => '비밀번호 확인이 일치하지 않습니다.',
+            'agree_terms.accepted'   => '이용약관에 동의해 주세요.',
+            'agree_privacy.accepted' => '개인정보 수집·이용에 동의해 주세요.',
         ]);
 
         $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
+            'name'              => trim($request->name),
+            'email'             => $request->email,
+            'password'          => Hash::make($request->password),
+            'terms_agreed_at'   => now(),
+            'privacy_agreed_at' => now(),
         ]);
 
         $user->update(['last_login_at' => now()]);
@@ -54,6 +71,10 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
+        ], [
+            'email.required'    => '이메일을 입력해 주세요.',
+            'email.email'       => '올바른 이메일 형식이 아닙니다.',
+            'password.required' => '비밀번호를 입력해 주세요.',
         ]);
 
         if (Auth::attempt($credentials)) {

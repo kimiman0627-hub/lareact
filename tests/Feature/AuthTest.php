@@ -22,11 +22,47 @@ class AuthTest extends TestCase
             'email'                 => 'test@example.com',
             'password'              => 'password123',
             'password_confirmation' => 'password123',
+            'agree_terms'           => true,
+            'agree_privacy'         => true,
         ]);
 
         $response->assertRedirect('/');
         $this->assertDatabaseHas('users', ['email' => 'test@example.com']);
+        $this->assertNotNull(User::where('email', 'test@example.com')->value('terms_agreed_at'));
+        $this->assertNotNull(User::where('email', 'test@example.com')->value('privacy_agreed_at'));
         $this->assertAuthenticated();
+    }
+
+    public function test_회원가입_약관_미동의(): void
+    {
+        $response = $this->post('/register', [
+            'name'                  => '테스터',
+            'email'                 => 'test@example.com',
+            'password'              => 'password123',
+            'password_confirmation' => 'password123',
+            'agree_terms'           => true,
+        ]);
+
+        $response->assertSessionHasErrors('agree_privacy');
+        $response->assertSessionDoesntHaveErrors('agree_terms');
+        $this->assertGuest();
+    }
+
+    public function test_회원가입_닉네임_중복(): void
+    {
+        User::factory()->create(['name' => '테스터']);
+
+        $response = $this->post('/register', [
+            'name'                  => '테스터',
+            'email'                 => 'new@example.com',
+            'password'              => 'password123',
+            'password_confirmation' => 'password123',
+            'agree_terms'           => true,
+            'agree_privacy'         => true,
+        ]);
+
+        $response->assertSessionHasErrors('name');
+        $this->assertGuest();
     }
 
     public function test_회원가입_이메일_중복(): void
