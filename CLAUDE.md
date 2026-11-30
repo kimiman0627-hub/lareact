@@ -168,10 +168,13 @@ php artisan route:clear
 php artisan crawl:dogdrip   # 개드립(dogdrip.net) 크롤링
 php artisan crawl:dcinside  # DCInside 크롤링
 
-# 파일 마이그레이션
-php artisan migrate:files-to-ncp                          # 전체 소스 로컬 파일 → NCP 이전
-php artisan migrate:files-to-ncp --source=DOGDRIP         # 특정 소스만 이전
-php artisan migrate:files-to-ncp --source=DOGDRIP --dry-run  # 실제 변경 없이 결과 미리보기
+# 파일 마이그레이션 (로컬 → 원격, 파일 단위: 업로드·검증 → DB/본문 URL 갱신 → 로컬 삭제, 실패 시 원본 유지)
+php artisan migrate:local-files                  # 로컬 첨부파일 전체 → R2 이전
+php artisan migrate:local-files --dry-run        # 대상 개수/용량만 확인
+php artisan migrate:local-files --limit=10       # 일부만 시험 이전
+php artisan migrate:local-files --source=DOGDRIP # 특정 크롤링 소스만
+php artisan migrate:local-files --to=NCP         # NCP 로 이전
+php artisan migrate:local-files --keep-local     # 이전 후 로컬 파일 유지
 php artisan crawl:etoland   # 이토랜드(etoland.co.kr) 크롤링
 php artisan repair:etoland-images           # 이토랜드 이미지 실패 게시물 복구 (실패 시 삭제)
 php artisan repair:etoland-images --dry-run # 복구 대상 확인만
