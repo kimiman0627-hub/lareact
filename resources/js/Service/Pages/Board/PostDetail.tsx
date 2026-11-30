@@ -4,6 +4,7 @@ import ServiceLayout from "@/Service/Layouts/ServiceLayout";
 import { timeAgo, fmtHits } from "@/Service/Components/Board/BoardCard";
 import { ajax } from "@/Utils/network";
 import ReportModal from "@/Service/Components/Board/ReportModal";
+import { openAuthModal } from "@/Service/Components/Auth/openAuthModal";
 import Lightbox from "yet-another-react-lightbox";
 import "yet-another-react-lightbox/styles.css";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
@@ -298,7 +299,7 @@ function ScrapButton({ postId, initialScrapped, initialCount, authUser }: ScrapB
     const [loading, setLoading]   = useState(false);
 
     async function handleToggle() {
-        if (!authUser) { window.location.href = "/login"; return; }
+        if (!authUser) { openAuthModal("login"); return; }
         if (loading) return;
         setLoading(true);
         try {
@@ -340,7 +341,7 @@ function LikeBar({ postId, initialLike, initialDislike, initialUserType, useLike
     if (!useLike && !useDislike) return null;
 
     async function handleToggle(type: string) {
-        if (!authUser) { window.location.href = "/login"; return; }
+        if (!authUser) { openAuthModal("login"); return; }
         if (loading) return;
         setLoading(true);
         try {
@@ -633,7 +634,7 @@ export default function PostDetail({
                     ) : (
                         <div className="text-center py-3">
                             <p className="text-sm text-slate-500 mb-2">댓글을 작성하려면 로그인이 필요합니다.</p>
-                            <Link href="/login" className="text-sm text-blue-500 hover:underline font-medium">로그인하기</Link>
+                            <button type="button" onClick={() => openAuthModal("login")} className="text-sm text-blue-500 hover:underline font-medium">로그인하기</button>
                         </div>
                     )}
                 </div>

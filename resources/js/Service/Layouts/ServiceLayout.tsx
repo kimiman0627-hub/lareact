@@ -3,6 +3,7 @@ import TopBar from "@/Service/Components/Layout/TopBar";
 import NavBar from "@/Service/Components/Layout/NavBar";
 import Footer from "@/Service/Components/Layout/Footer";
 import Sidebar from "@/Service/Components/Layout/Sidebar";
+import AuthModal from "@/Service/Components/Auth/AuthModal";
 
 interface ServiceLayoutProps {
     children: React.ReactNode;
@@ -30,6 +31,7 @@ export default function ServiceLayout({ children, sidebar = true }: ServiceLayou
                 )}
             </main>
             <Footer />
+            <AuthModal />
         </div>
     );
 }

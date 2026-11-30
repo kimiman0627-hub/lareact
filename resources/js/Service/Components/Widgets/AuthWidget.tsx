@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, usePage } from "@inertiajs/react";
 import { http } from "@/Utils/http";
 import type { User, SharedProps } from "@/types";
+import { currentPath, openAuthModal } from "@/Service/Components/Auth/openAuthModal";
 
 function LoginForm() {
     const [form, setForm] = useState({ email: "", password: "" });
@@ -13,7 +14,7 @@ function LoginForm() {
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setErrors({});
-        http.post("/login", form, {
+        http.post("/login", { ...form, redirect: currentPath() }, {
             onLoading: setLoading,
             onError: (errs) => setErrors(errs as Record<string, string>),
         });
@@ -35,10 +36,10 @@ function LoginForm() {
                 className="h-10 w-full rounded-lg bg-blue-600 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
                 {loading ? "로그인 중..." : "로그인"}
             </button>
-            <Link href="/register"
+            <button type="button" onClick={() => openAuthModal("register")}
                 className="flex h-10 w-full items-center justify-center rounded-lg border border-slate-200 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900">
                 회원가입
-            </Link>
+            </button>
         </form>
     );
 }

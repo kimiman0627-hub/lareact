@@ -14,6 +14,22 @@ use Illuminate\Support\Facades\Cache;
 
 class AuthController extends Controller
 {
+    /**
+     * 로그인/가입 후 돌아갈 경로. 레이어 팝업에서 보낸 redirect(현재 페이지)를 사용하되
+     * 사이트 내부 상대경로만 허용 (//evil.com, https://... 같은 외부 이동 차단).
+     */
+    private function safeRedirect(?string $to): string
+    {
+        if (!$to || !str_starts_with($to, '/') || str_starts_with($to, '//') || str_contains($to, '\\')) {
+            return '/';
+        }
+        // 로그인/가입 페이지 자체로 돌아가지 않도록
+        if (preg_match('#^/(login|register)(\?|$)#', $to)) {
+            return '/';
+        }
+        return $to;
+    }
+
     // 회원가입 페이지 호출
     public function showRegister()
     {
@@ -56,7 +72,7 @@ class AuthController extends Controller
         Auth::login($user);
         Cache::forget('stats.today_visitors');
         StatRecorder::recordRegister();
-        return redirect('/');
+        return redirect($this->safeRedirect($request->input('redirect')));
     }
 
     // 로그인 페이지 호출
@@ -83,7 +99,7 @@ class AuthController extends Controller
             Cache::forget('stats.today_visitors');
             StatRecorder::recordLogin();
             PointService::earnForLogin(Auth::id());
-            return redirect()->intended('/');
+            return redirect()->intended($this->safeRedirect($request->input('redirect')));
         }
 
         return back()->withErrors(['email' => '이메일 또는 비밀번호가 일치하지 않습니다.']);

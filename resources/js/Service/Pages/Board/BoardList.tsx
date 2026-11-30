@@ -3,6 +3,7 @@ import { Head, Link, router, usePage } from "@inertiajs/react";
 import ServiceLayout from "@/Service/Layouts/ServiceLayout";
 import { timeAgo, fmtHits } from "@/Service/Components/Board/BoardCard";
 import Pagination from "@/Service/Components/Common/Pagination";
+import { openAuthModal } from "@/Service/Components/Auth/openAuthModal";
 import type { Board, Post, PaginatedData, SeoData, SharedProps } from "@/types";
 
 interface BoardListProps {
@@ -45,11 +46,16 @@ export default function BoardList({ board, list, seo = {} }: BoardListProps) {
                     <h1 className="text-base font-bold text-slate-800">{board.board_name}</h1>
                     <div className="flex items-center gap-3">
                         <span className="text-xs text-slate-400">전체 {(meta as { total?: number }).total ?? 0}건</span>
-                        {auth?.user && (
+                        {auth?.user ? (
                             <Link href={`/post/write?category=${board.category}`}
                                 className="text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded px-2.5 py-1 transition">
                                 글쓰기
                             </Link>
+                        ) : (
+                            <button type="button" onClick={() => openAuthModal("login")}
+                                className="text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded px-2.5 py-1 transition">
+                                글쓰기
+                            </button>
                         )}
                     </div>
                 </div>

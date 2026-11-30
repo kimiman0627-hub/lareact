@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Link, usePage, router } from "@inertiajs/react";
 import type { SharedProps } from "@/types";
+import { openAuthModal } from "@/Service/Components/Auth/openAuthModal";
 
 export default function TopBar() {
     const { auth } = usePage<SharedProps>().props;
@@ -113,9 +114,10 @@ export default function TopBar() {
                                 )}
                             </>
                         ) : (
-                            <Link href="/login" className="text-sm font-medium text-white/80 hover:text-white transition">
+                            <button type="button" onClick={() => openAuthModal("login")}
+                                className="text-sm font-medium text-white/80 hover:text-white transition">
                                 로그인
-                            </Link>
+                            </button>
                         )}
                     </div>
                 </div>

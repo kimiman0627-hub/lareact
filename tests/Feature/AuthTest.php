@@ -126,6 +126,41 @@ class AuthTest extends TestCase
         $this->assertAuthenticated();
     }
 
+    public function test_로그인_팝업_현재페이지로_복귀(): void
+    {
+        User::factory()->create([
+            'email'    => 'test@example.com',
+            'password' => Hash::make('password123'),
+        ]);
+
+        $response = $this->post('/login', [
+            'email'    => 'test@example.com',
+            'password' => 'password123',
+            'redirect' => '/post/123?page=2',
+        ]);
+
+        $response->assertRedirect('/post/123?page=2');
+        $this->assertAuthenticated();
+    }
+
+    public function test_로그인_외부주소_리다이렉트_차단(): void
+    {
+        User::factory()->create([
+            'email'    => 'test@example.com',
+            'password' => Hash::make('password123'),
+        ]);
+
+        foreach (['//evil.com', 'https://evil.com', '/\\evil.com', '/login'] as $to) {
+            $response = $this->post('/login', [
+                'email'    => 'test@example.com',
+                'password' => 'password123',
+                'redirect' => $to,
+            ]);
+            $response->assertRedirect('/');
+            $this->post('/logout');
+        }
+    }
+
     public function test_로그인_비밀번호_틀림(): void
     {
         User::factory()->create([
