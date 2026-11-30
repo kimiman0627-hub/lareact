@@ -3,13 +3,15 @@
 namespace App\Http\Controllers\Admin\Main;
 
 use App\Http\Controllers\Controller;
+use App\Lib\Common\StorageUsage;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class MainController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         Inertia::setRootView('admin');
 
@@ -83,6 +85,8 @@ class MainController extends Controller
             'recentPosts'     => $recentPosts,
             'recentInquiries' => $recentInquiries,
             'crawlLogs'       => $crawlLogs,
+            // 저장소 사용량 (10분 캐시, ?refresh=1 이면 새로 계산)
+            'storageUsage'    => StorageUsage::summary($request->boolean('refresh')),
         ]);
     }
 }

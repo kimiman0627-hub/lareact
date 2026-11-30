@@ -1,6 +1,155 @@
-import React from 'react';
-import { Link } from '@inertiajs/react';
+import React, { useState } from 'react';
+import { Link, router } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
+
+// ── 저장소 사용량 ─────────────────────────────────────────────
+
+interface StorageRow {
+    storage: string;
+    files: number;
+    bytes: number;
+    image_bytes: number;
+    video_bytes: number;
+    video_files: number;
+}
+
+interface StorageUsageData {
+    by_storage: StorageRow[];
+    growth: { today: number; week: number; month: number };
+    disk: { total: number; free: number; used: number } | null;
+    r2_cost_usd: number;
+    r2_free_gb: number;
+    current: string;
+    updated_at: string;
+}
+
+function fmtBytes(bytes: number): string {
+    if (!bytes) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+    const v = bytes / 1024 ** i;
+    return `${v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1)} ${units[i]}`;
+}
+
+const STORAGE_LABEL: Record<string, { name: string; desc: string }> = {
+    R2:    { name: 'Cloudflare R2', desc: '원격 저장소' },
+    LOCAL: { name: '미니PC 디스크', desc: '서버 storage/' },
+    NCP:   { name: '네이버 클라우드', desc: '이전 저장소' },
+};
+
+function StorageCard({ data }: { data: StorageUsageData }) {
+    const [refreshing, setRefreshing] = useState(false);
+    const refresh = () =>
+        router.get('/admin', { refresh: 1 }, {
+            only: ['storageUsage'],
+            preserveScroll: true,
+            preserveState: true,
+            replace: true,
+            onStart: () => setRefreshing(true),
+            onFinish: () => setRefreshing(false),
+        });
+
+    const totalBytes = data.by_storage.reduce((s, r) => s + r.bytes, 0);
+    const totalFiles = data.by_storage.reduce((s, r) => s + r.files, 0);
+    const diskPct = data.disk ? Math.round((data.disk.used / data.disk.total) * 100) : 0;
+    const dailyAvg = data.growth.month / 30;
+
+    return (
+        <div className="bg-white rounded-lg border border-gray-200 p-5">
+            <div className="flex items-center justify-between mb-4">
+                <div>
+                    <p className="text-sm font-bold text-slate-700">저장소 사용량</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                        현재 저장 위치: <span className="font-semibold text-slate-600">{STORAGE_LABEL[data.current]?.name ?? data.current}</span>
+                        {' · '}전체 {fmtBytes(totalBytes)} / 파일 {totalFiles.toLocaleString()}개
+                    </p>
+                </div>
+                <button onClick={refresh} disabled={refreshing}
+                    className="text-xs text-slate-400 hover:text-slate-700 disabled:opacity-50 transition"
+                    title={`마지막 계산: ${data.updated_at}`}>
+                    {refreshing ? '계산 중...' : `↻ ${data.updated_at.slice(11, 16)} 기준`}
+                </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* 저장소별 */}
+                {data.by_storage.length === 0 ? (
+                    <p className="text-sm text-slate-400">저장된 파일이 없습니다.</p>
+                ) : (
+                    <div className="space-y-3 md:col-span-1">
+                        {data.by_storage.map((r) => {
+                            const imgPct = r.bytes ? (r.image_bytes / r.bytes) * 100 : 0;
+                            const vidPct = r.bytes ? (r.video_bytes / r.bytes) * 100 : 0;
+                            return (
+                                <div key={r.storage} className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
+                                    <div className="flex items-baseline justify-between">
+                                        <span className="text-xs font-semibold text-slate-600">{STORAGE_LABEL[r.storage]?.name ?? r.storage}</span>
+                                        <span className="text-lg font-bold text-slate-800">{fmtBytes(r.bytes)}</span>
+                                    </div>
+                                    <div className="mt-2 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden flex">
+                                        <div className="h-full bg-sky-500" style={{ width: `${imgPct}%` }} />
+                                        <div className="h-full bg-violet-500" style={{ width: `${vidPct}%` }} />
+                                    </div>
+                                    <p className="mt-1.5 text-[11px] text-slate-400">
+                                        파일 {r.files.toLocaleString()}개 · 이미지 {fmtBytes(r.image_bytes)}
+                                        {r.video_bytes > 0 && ` · 동영상 ${fmtBytes(r.video_bytes)} (${r.video_files}개)`}
+                                    </p>
+                                    {r.storage === 'R2' && (
+                                        <p className="mt-1 text-[11px] text-slate-500">
+                                            예상 저장 요금 <span className="font-semibold text-slate-700">${data.r2_cost_usd.toFixed(2)}</span>/월
+                                            <span className="text-slate-400"> (월 {data.r2_free_gb}GB 무료)</span>
+                                        </p>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+
+                {/* 미니PC 디스크 */}
+                <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
+                    <p className="text-xs font-semibold text-slate-600">미니PC 디스크 전체</p>
+                    {data.disk ? (
+                        <>
+                            <p className="mt-1 text-lg font-bold text-slate-800">
+                                {fmtBytes(data.disk.used)}
+                                <span className="text-xs font-normal text-slate-400"> / {fmtBytes(data.disk.total)}</span>
+                            </p>
+                            <div className="mt-2 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                                <div className={`h-full ${diskPct >= 90 ? 'bg-red-500' : diskPct >= 75 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                                    style={{ width: `${diskPct}%` }} />
+                            </div>
+                            <p className="mt-1.5 text-[11px] text-slate-400">
+                                {diskPct}% 사용 · 남은 공간 {fmtBytes(data.disk.free)}
+                            </p>
+                            <p className="mt-1 text-[11px] text-slate-400">DB·로그·소스 포함 서버 전체 사용량</p>
+                        </>
+                    ) : (
+                        <p className="mt-2 text-xs text-slate-400">확인할 수 없습니다.</p>
+                    )}
+                </div>
+
+                {/* 증가 추이 */}
+                <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-3">
+                    <p className="text-xs font-semibold text-slate-600">파일 증가량</p>
+                    <dl className="mt-2 space-y-1.5 text-sm">
+                        {[
+                            ['오늘', data.growth.today],
+                            ['최근 7일', data.growth.week],
+                            ['최근 30일', data.growth.month],
+                        ].map(([label, v]) => (
+                            <div key={label as string} className="flex justify-between">
+                                <dt className="text-slate-500">{label}</dt>
+                                <dd className="font-semibold text-slate-800">+{fmtBytes(v as number)}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                    <p className="mt-2 text-[11px] text-slate-400">하루 평균 약 {fmtBytes(dailyAvg)} (최근 30일 기준)</p>
+                </div>
+            </div>
+        </div>
+    );
+}
 
 function timeAgo(dateStr: string | null | undefined): string {
     if (!dateStr) return '—';
@@ -109,6 +258,7 @@ interface IndexProps {
     recentPosts?: any[];
     recentInquiries?: any[];
     crawlLogs?: any[];
+    storageUsage?: StorageUsageData;
 }
 
 export default function Index({
@@ -118,6 +268,7 @@ export default function Index({
     recentPosts = [],
     recentInquiries = [],
     crawlLogs = [],
+    storageUsage,
 }: IndexProps) {
     return (
         <AdminLayout>
@@ -129,6 +280,9 @@ export default function Index({
                     <StatCard label="전체 회원"    value={stats.total_members}     sub="TEST 제외"   color="purple" />
                     <StatCard label="미답변 문의"  value={stats.pending_inquiries} sub="PENDING"     color="amber"  />
                 </div>
+
+                {/* 저장소 사용량 */}
+                {storageUsage && <StorageCard data={storageUsage} />}
 
                 {/* 추이 차트 + 미답변 문의 */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
