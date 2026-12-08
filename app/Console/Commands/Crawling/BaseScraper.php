@@ -39,6 +39,8 @@ abstract class BaseScraper extends Command
 
     // 본문 최소 텍스트 글자 수: 미만이면 AdSense 저품질 콘텐츠로 간주해 스킵
     protected const MIN_TEXT_LENGTH = 500;
+    // 재생 가능한 동영상이 있는 글은 이 글자 수 이상이면 저장
+    protected const MIN_TEXT_LENGTH_WITH_VIDEO = 100;
 
     // 비디오 최대 크기 (bytes): 초과하면 용량 절감을 위해 스킵
     private const MAX_VIDEO_SIZE = 52428800; // 50 MB
@@ -519,6 +521,17 @@ abstract class BaseScraper extends Command
         return array_key_exists($mode, (array) config('config.crawl_video_modes', [])) ? $mode : 'LINK';
     }
 
+    /**
+     * 글 저장 최소 글자 수. 본문에 동영상이 남아 있으면 MIN_TEXT_LENGTH_WITH_VIDEO(100), 아니면 MIN_TEXT_LENGTH(500).
+     * fixVideoUrls 이후 호출: LINK 모드에서 재생 안 되는 동영상은 이미 빠져 있고, NONE 모드는 동영상이 없다.
+     */
+    protected function minTextLength(string $contentHtml): int
+    {
+        return stripos($contentHtml, '<video') !== false
+            ? static::MIN_TEXT_LENGTH_WITH_VIDEO
+            : static::MIN_TEXT_LENGTH;
+    }
+
     /** 동영상 파일을 저장소에 저장하는지 (DOWNLOAD 모드). */
     protected function saveVideos(): bool
     {
@@ -792,9 +805,9 @@ abstract class BaseScraper extends Command
         );
 
         // LINK: 원본 주소 유지 — 우리 사이트에서 재생 안 되는(핫링크 차단, 404, 영상 아님) 동영상은 제거
-        // (텍스트 부족으로 어차피 건너뛸 글은 검사 생략 — 동영상은 글자 수에 영향 없음)
+        // (동영상이 있어도 텍스트 부족으로 건너뛸 글은 검사 생략 — 동영상은 글자 수에 영향 없음)
         if ($this->videoMode() === 'LINK' && stripos($content, '<video') !== false
-            && $this->extractTextLength($content) >= static::MIN_TEXT_LENGTH) {
+            && $this->extractTextLength($content) >= static::MIN_TEXT_LENGTH_WITH_VIDEO) {
             $result = $this->videoLinkChecker()->filter($content);
             foreach ($result['removed'] as $src) {
                 $this->line("    동영상 재생 불가, 본문에서 제외: {$src}");
