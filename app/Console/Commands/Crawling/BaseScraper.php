@@ -13,6 +13,7 @@ use App\Models\Board\Post;
 use App\Models\Crawl\CrawlLog;
 use App\Lib\User\PointService;
 use App\Lib\Common\FileStorage;
+use App\Lib\Common\ContentHtml;
 use App\Lib\Common\VideoHtml;
 use App\Lib\Common\VideoLinkChecker;
 use Illuminate\Support\Facades\DB;
@@ -742,15 +743,17 @@ abstract class BaseScraper extends Command
     }
 
     /**
-     * content HTML에서 script, style, noscript 태그 제거.
+     * content HTML에서 script, style, noscript 태그와 버튼·폼 요소 제거.
      */
     protected function cleanContent(string $html): string
     {
-        return preg_replace(
+        $html = preg_replace(
             ['/<script\b[^>]*>.*?<\/script>/is', '/<style\b[^>]*>.*?<\/style>/is', '/<noscript\b[^>]*>.*?<\/noscript>/is'],
             '',
             $html
         );
+
+        return ContentHtml::stripFormControls($html);
     }
 
     /**
