@@ -57,6 +57,8 @@ function ensureVideoAttrs(block: string): string {
             }
             a += ' preload="auto"';
         } else {
+            // 일반 영상: 원본 사이트가 붙인 음소거·반복 제거 (재생 누르면 소리 나게)
+            a = a.replace(/\s+(muted|loop)(\s*=\s*("[^"]*"|'[^']*'))?(?=[\s>]|$)/gi, "");
             if (!/\bcontrols\b/i.test(a)) a += " controls";
             a += ' preload="metadata"';
         }

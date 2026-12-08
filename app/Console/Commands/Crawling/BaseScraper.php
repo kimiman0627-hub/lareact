@@ -13,6 +13,7 @@ use App\Models\Board\Post;
 use App\Models\Crawl\CrawlLog;
 use App\Lib\User\PointService;
 use App\Lib\Common\FileStorage;
+use App\Lib\Common\VideoHtml;
 use App\Lib\Common\VideoLinkChecker;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -760,6 +761,9 @@ abstract class BaseScraper extends Command
     {
         // 디시 동영상 플레이어 iframe: 디시 Referer 가 아니면 빈 화면(영상 파일도 디시 Referer 만 허용) → 제거
         $content = preg_replace('#<iframe\b[^>]*dcinside\.com/board/movie/[^>]*>(\s*</iframe>)?#i', '', $content);
+
+        // 원본 사이트 자체 플레이어 UI(이토랜드 content-video-wrapper) 제거, <video> 만 남김
+        $content = VideoHtml::unwrapPlayers($content);
 
         if ($this->videoMode() === 'NONE') {
             return $this->stripVideos($content);

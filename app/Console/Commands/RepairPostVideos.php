@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Lib\Common\FileStorage;
+use App\Lib\Common\VideoHtml;
 use App\Lib\Common\VideoLinkChecker;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -97,6 +98,14 @@ class RepairPostVideos extends Command
             $this->notes[] = '디시 플레이어 제거';
             return '';
         }, $content);
+
+        // 1-1. 원본 사이트 자체 플레이어 UI (이토랜드 content-video-wrapper: 큰 재생 버튼·컨트롤 바·고정 높이)
+        $unwrapped = VideoHtml::unwrapPlayers($content);
+        if ($unwrapped !== $content) {
+            $summary['fixed']++;
+            $this->notes[] = '원본 플레이어 UI 제거';
+            $content = $unwrapped;
+        }
 
         // 2. 주소가 http(s) 가 아닌 iframe (예: “https://...” 따옴표가 섞인 깨진 주소)
         $content = preg_replace_callback('#<iframe\b[^>]*>(\s*</iframe>)?#i', function (array $m) use (&$summary) {
