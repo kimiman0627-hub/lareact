@@ -38,9 +38,9 @@ class VideoLinkCheckerTest extends TestCase
         $this->assertStringContainsString('preload="metadata"', $result['html']);
         $this->assertStringContainsString('playsinline', $result['html']);
 
-        // 브라우저와 같은 조건(우리 사이트 Referer, 앞부분 Range)으로 요청했는지
+        // 게시글 iframe 과 같은 조건(Referer 없음, 앞부분 Range)으로 요청했는지
         $req = $this->history[0]['request'];
-        $this->assertSame(rtrim(config('app.url'), '/') . '/', $req->getHeaderLine('Referer'));
+        $this->assertFalse($req->hasHeader('Referer'));
         $this->assertSame('bytes=0-31', $req->getHeaderLine('Range'));
     }
 

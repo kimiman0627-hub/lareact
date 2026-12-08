@@ -1,9 +1,10 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Head, Link, useForm, usePage, router } from "@inertiajs/react";
 import ServiceLayout from "@/Service/Layouts/ServiceLayout";
 import { timeAgo, fmtHits } from "@/Service/Components/Board/BoardCard";
 import { ajax } from "@/Utils/network";
 import ReportModal from "@/Service/Components/Board/ReportModal";
+import { wrapExternalVideos, handleExternalVideoMessage } from "@/Service/Components/Board/wrapExternalVideos";
 import { openAuthModal } from "@/Service/Components/Auth/openAuthModal";
 import Lightbox from "yet-another-react-lightbox";
 import "yet-another-react-lightbox/styles.css";
@@ -436,6 +437,15 @@ export default function PostDetail({
         return () => { imgs.forEach(img => { img.onclick = null; img.onerror = null; }); };
     }, [post?.content]);
 
+    // 외부(크롤링 원본) 동영상은 Referer 없는 iframe 으로 재생 (원본 CDN 핫링크 차단 회피)
+    const contentHtml = useMemo(() => wrapExternalVideos(post?.content ?? ""), [post?.content]);
+
+    useEffect(() => {
+        const onMessage = (e: MessageEvent) => handleExternalVideoMessage(contentRef.current, e);
+        window.addEventListener("message", onMessage);
+        return () => window.removeEventListener("message", onMessage);
+    }, []);
+
     if (!post) return null;
 
     const topLevel = comments.filter(c => !c.parent_id);
@@ -524,7 +534,7 @@ export default function PostDetail({
 
                 <div ref={contentRef}
                     className="px-5 py-6 prose prose-sm max-w-none text-slate-700 leading-relaxed post-content"
-                    dangerouslySetInnerHTML={{ __html: post.content }} />
+                    dangerouslySetInnerHTML={{ __html: contentHtml }} />
 
                 <LikeBar postId={post.post_id} initialLike={post.like_count} initialDislike={post.dislike_count}
                     initialUserType={userLikeType} useLike={boardOptions.use_like ?? true}

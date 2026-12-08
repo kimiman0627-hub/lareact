@@ -7,9 +7,10 @@ use GuzzleHttp\Client;
 /**
  * 크롤링 본문의 <video> 를 원본 주소(외부 링크) 그대로 두되, 우리 사이트에서 실제로 재생되는지 검사.
  *
- * 브라우저가 krlived.com 게시글에서 외부 동영상을 불러올 때와 같은 조건으로 요청:
- *  - Referer: https://krlived.com/  (크로스 오리진이라 브라우저는 origin 만 보냄 → 핫링크 차단 여부 확인)
- *  - Range: bytes=0-31              (앞부분만 받아 확인, 서버가 Range 를 무시해도 스트림으로 32바이트만 읽음)
+ * 게시글 화면에서 외부 동영상은 Referer 없는 iframe 으로 재생됨 (resources/js/.../wrapExternalVideos.ts).
+ * 원본 CDN 이 다른 사이트 Referer 를 막는 경우(이토랜드 등)가 있어서다. 검사도 같은 조건으로 요청:
+ *  - Referer 없음
+ *  - Range: bytes=0-31  (앞부분만 받아 확인, 서버가 Range 를 무시해도 스트림으로 32바이트만 읽음)
  * 통과 조건: 200/206 + 텍스트(HTML 등)가 아닌 응답 + 실제 영상 파일 시그니처(mp4/mov ftyp, webm/mkv, ogg).
  * http:// 주소는 https 페이지에서 혼합 콘텐츠로 막히므로 https 로 바꿔서 검사하고, 통과하면 https 주소로 교체.
  */
@@ -106,9 +107,8 @@ class VideoLinkChecker
         try {
             $res = $this->client()->get($url, [
                 'headers' => [
-                    'Range'   => 'bytes=0-31',
-                    'Referer' => rtrim((string) config('app.url'), '/') . '/',
-                    'Accept'  => '*/*',
+                    'Range'  => 'bytes=0-31',
+                    'Accept' => '*/*',
                 ],
                 'stream'          => true,
                 'http_errors'     => false,
