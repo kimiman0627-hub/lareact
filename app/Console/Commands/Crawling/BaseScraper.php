@@ -13,12 +13,15 @@ use App\Models\Board\Post;
 use App\Models\Crawl\CrawlLog;
 use App\Lib\User\PointService;
 use App\Lib\Common\FileStorage;
+use App\Lib\Common\VideoLinkChecker;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 abstract class BaseScraper extends Command
 {
+    private ?VideoLinkChecker $videoLinkChecker = null;
+
     // ---------------------------------------------------------------
     // User-Agent 풀: 매 크롤링마다 랜덤 선택해 봇 탐지 완화
     // ---------------------------------------------------------------
@@ -509,10 +512,23 @@ abstract class BaseScraper extends Command
         return null;
     }
 
-    /** 크롤링 동영상 저장 여부 (config/config.php crawl_save_videos, 기본 false). */
+    /** 크롤링 동영상 처리 방식: LINK(원본 주소, 기본) | DOWNLOAD(파일 저장) | NONE(제거). config/config.php crawl_video_mode */
+    protected function videoMode(): string
+    {
+        $mode = (string) config('config.crawl_video_mode', 'LINK');
+        return array_key_exists($mode, (array) config('config.crawl_video_modes', [])) ? $mode : 'LINK';
+    }
+
+    /** 동영상 파일을 저장소에 저장하는지 (DOWNLOAD 모드). */
     protected function saveVideos(): bool
     {
-        return (bool) config('config.crawl_save_videos', false);
+        return $this->videoMode() === 'DOWNLOAD';
+    }
+
+    /** LINK 모드: 원본 주소의 재생 가능 여부 검사기 (실행 중 같은 주소는 한 번만 검사) */
+    protected function videoLinkChecker(): VideoLinkChecker
+    {
+        return $this->videoLinkChecker ??= new VideoLinkChecker();
     }
 
     /** content HTML 에서 <video>...</video> 블록과 남은 <video>/<source> 태그 제거. */
@@ -529,7 +545,7 @@ abstract class BaseScraper extends Command
      */
     protected function collectVideos(Crawler $contentNode, string $baseUrl): array
     {
-        // 동영상 저장 꺼짐: 수집하지 않음 (본문의 <video> 는 fixVideoUrls 에서 제거됨)
+        // DOWNLOAD 모드가 아니면 수집하지 않음 (LINK: 원본 주소 유지·재생 검사, NONE: 제거 — fixVideoUrls 에서 처리)
         if (!$this->saveVideos()) return [];
 
         $videos = [];
@@ -729,12 +745,11 @@ abstract class BaseScraper extends Command
      */
     protected function fixVideoUrls(string $content, string $baseUrl): string
     {
-        // 동영상 저장 꺼짐: 원본 사이트 링크로 남기면 핫링크 차단으로 깨진 플레이어가 되므로 제거
-        if (!$this->saveVideos()) {
+        if ($this->videoMode() === 'NONE') {
             return $this->stripVideos($content);
         }
 
-        return preg_replace_callback(
+        $content = preg_replace_callback(
             '/<(video|source)\b([^>]*)>/i',
             function (array $tag) use ($baseUrl): string {
                 $tagName = strtolower($tag[1]);
@@ -775,6 +790,20 @@ abstract class BaseScraper extends Command
             },
             $content
         );
+
+        // LINK: 원본 주소 유지 — 우리 사이트에서 재생 안 되는(핫링크 차단, 404, 영상 아님) 동영상은 제거
+        if ($this->videoMode() === 'LINK' && stripos($content, '<video') !== false) {
+            $result = $this->videoLinkChecker()->filter($content);
+            foreach ($result['removed'] as $src) {
+                $this->line("    동영상 재생 불가, 본문에서 제외: {$src}");
+            }
+            if ($result['kept'] > 0) {
+                $this->line("    동영상 원본 링크 {$result['kept']}개 유지 (재생 확인)");
+            }
+            $content = $result['html'];
+        }
+
+        return $content;
     }
 
     /**

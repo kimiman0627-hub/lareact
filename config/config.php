@@ -123,7 +123,14 @@ return [
     // 카카오 공유 JS SDK 키 (https://developers.kakao.com 에서 발급)
     'kakao_js_key' => env('KAKAO_JS_KEY', ''),
 
-    // 크롤링 시 동영상 저장 여부 (용량 절감을 위해 기본 false)
-    // false 면 본문의 <video> 를 제거하고 이미지만 저장
-    'crawl_save_videos' => (bool) env('CRAWL_SAVE_VIDEOS', false),
+    // 크롤링 시 동영상 처리 방식
+    //  LINK     : 원본 주소만 본문에 남김 (크롤링 때 우리 사이트에서 재생되는지 검사, 안 되면 제거) — 기본
+    //  DOWNLOAD : 동영상 파일을 저장소(R2 등)에 저장
+    //  NONE     : 본문에서 동영상 제거
+    'crawl_video_mode' => strtoupper((string) env('CRAWL_VIDEO_MODE', env('CRAWL_SAVE_VIDEOS') ? 'DOWNLOAD' : 'LINK')),
+    'crawl_video_modes' => [
+        'LINK'     => '원본 주소 연결 (재생 검사)',
+        'DOWNLOAD' => '파일 저장',
+        'NONE'     => '제거',
+    ],
 ];

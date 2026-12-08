@@ -192,7 +192,7 @@ class EtolandScraper extends BaseScraper
             }
             $currentContent = $this->rewriteEtolandImages($contentHtml, $downloaded);
 
-            // 비디오 다운로드 (CRAWL_SAVE_VIDEOS=true 일 때만 수집됨)
+            // 비디오 다운로드 (CRAWL_VIDEO_MODE=DOWNLOAD 일 때만 수집됨)
             $downloadedVideos = $this->downloadVideos($client, $videos, $post->post_id);
             if (!empty($downloadedVideos)) {
                 $this->saveFileRecords($post->post_id, $downloadedVideos);
