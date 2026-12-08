@@ -83,6 +83,23 @@ class VideoLinkCheckerTest extends TestCase
         $this->assertSame('https://ex.com/y.webm', (string) $this->history[1]['request']->getUri());
     }
 
+    public function test_data_src_는_src_로_취급하지_않고_preload_none_은_metadata_로(): void
+    {
+        $checker = $this->checker([new Response(206, ['Content-Type' => 'video/mp4'], self::MP4)]);
+
+        $result = $checker->filter(
+            '<video data-src="https://ex.com/lazy.mp4"></video>'
+            . '<video data-src="https://ex.com/lazy.mp4" src="https://ex.com/a.mp4" preload="none"></video>'
+        );
+
+        $this->assertSame(1, $result['kept']);
+        $this->assertCount(1, $this->history); // data-src 만 있는 첫 번째는 요청 없이 제외
+        $this->assertSame('https://ex.com/a.mp4', (string) $this->history[0]['request']->getUri());
+        $this->assertStringContainsString('data-src="https://ex.com/lazy.mp4"', $result['html']);
+        $this->assertStringContainsString('preload="metadata"', $result['html']);
+        $this->assertStringNotContainsString('preload="none"', $result['html']);
+    }
+
     public function test_같은_주소는_한번만_검사(): void
     {
         $checker = $this->checker([new Response(206, ['Content-Type' => 'video/mp4'], self::MP4)]);

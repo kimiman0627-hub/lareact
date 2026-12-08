@@ -768,9 +768,14 @@ abstract class BaseScraper extends Command
                 $tagName = strtolower($tag[1]);
                 $attrs   = $tag[2];
 
-                // src 절대 URL 변환
+                // 지연 로딩(data-src)만 있으면 src 로 (이토랜드 등: 브라우저는 data-src 를 읽지 않음)
+                if (!preg_match('/(?<![\w-])src\s*=/i', $attrs)) {
+                    $attrs = preg_replace('/(?<![\w-])data-src(\s*=)/i', 'src$1', $attrs, 1);
+                }
+
+                // src 절대 URL 변환 (data-src 등 다른 속성은 건드리지 않음)
                 $attrs = preg_replace_callback(
-                    '/\bsrc=["\']([^"\']+)["\']/i',
+                    '/(?<![\w-])src=["\']([^"\']+)["\']/i',
                     function (array $m) use ($baseUrl): string {
                         $src = $m[1];
                         if (str_starts_with($src, '//')) {

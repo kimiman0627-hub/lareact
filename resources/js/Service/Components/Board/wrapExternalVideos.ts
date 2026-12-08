@@ -15,7 +15,16 @@
 export const EXTERNAL_VIDEO_MESSAGE = "krlived:external-video";
 
 const VIDEO_BLOCK = /<video\b[^>]*>[\s\S]*?<\/video>/gi;
-const SRC_ATTR = /\bsrc\s*=\s*["']([^"']+)["']/gi;
+// data-src 등은 제외한 진짜 src 속성
+const SRC_ATTR = /(?<![\w-])src\s*=\s*["']([^"']+)["']/gi;
+const HAS_SRC = /(?<![\w-])src\s*=/i;
+
+/** 지연 로딩(data-src)만 있는 <video>/<source> 는 src 로 바꿈 (이미 저장된 이토랜드 글 대응) */
+function promoteDataSrc(block: string): string {
+    return block.replace(/<(video|source)\b([^>]*)>/gi, (tag, name: string, attrs: string) =>
+        HAS_SRC.test(attrs) ? tag : `<${name}${attrs.replace(/(?<![\w-])data-src(\s*=)/i, "src$1")}>`,
+    );
+}
 
 function isExternal(src: string): boolean {
     return /^(https?:)?\/\//i.test(src.trim());
@@ -32,13 +41,25 @@ function stripActive(html: string): string {
         .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
 }
 
-/** <video ...> 여는 태그에 재생 속성 보장 */
+/**
+ * <video ...> 여는 태그에 재생 속성 보장.
+ * - GIF 를 mp4 로 바꾼 영상(data-gif="true"): GIF 처럼 자동·반복·음소거 재생, 컨트롤 없음
+ * - 일반 영상: 컨트롤 표시, preload="none" 은 크기·첫 화면을 못 받아 검은 상자가 되므로 metadata 로
+ */
 function ensureVideoAttrs(block: string): string {
     return block.replace(/^<video\b([^>]*)>/i, (_m, attrs: string) => {
-        let a = attrs;
-        if (!/\bcontrols\b/i.test(a)) a += " controls";
+        let a = attrs.replace(/\s+preload\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
         if (!/\bplaysinline\b/i.test(a)) a += " playsinline";
-        if (!/\bpreload\s*=/i.test(a)) a += ' preload="metadata"';
+        if (/\bdata-gif\s*=\s*["']?true/i.test(a)) {
+            a = a.replace(/\s+controls(\s*=\s*("[^"]*"|'[^']*'))?/gi, "");
+            for (const flag of ["autoplay", "muted", "loop"]) {
+                if (!new RegExp(`\\b${flag}\\b`, "i").test(a)) a += ` ${flag}`;
+            }
+            a += ' preload="auto"';
+        } else {
+            if (!/\bcontrols\b/i.test(a)) a += " controls";
+            a += ' preload="metadata"';
+        }
         return `<video${a}>`;
     });
 }
@@ -62,7 +83,8 @@ export function wrapExternalVideos(html: string): string {
     if (!html || !/<video\b/i.test(html)) return html;
 
     let id = 0;
-    return html.replace(VIDEO_BLOCK, (block) => {
+    return html.replace(VIDEO_BLOCK, (original) => {
+        const block = promoteDataSrc(original);
         const srcs = Array.from(block.matchAll(SRC_ATTR), (m) => m[1]);
         if (!srcs.some(isExternal)) return block;
 
@@ -71,7 +93,7 @@ export function wrapExternalVideos(html: string): string {
         return (
             `<iframe data-external-video="${id}" title="동영상" class="external-video"` +
             ' sandbox="allow-scripts allow-presentation" referrerpolicy="no-referrer"' +
-            ' allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"' +
+            ' allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"' +
             ' style="display:block;border:0;width:100%;max-width:100%;aspect-ratio:16/9;margin:0.75rem auto;background:#000;border-radius:0.5rem"' +
             ` srcdoc="${escapeAttr(frameDoc(video, id))}"></iframe>`
         );

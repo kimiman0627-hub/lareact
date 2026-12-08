@@ -71,12 +71,14 @@ class VideoLinkChecker
                     $videoTag = $this->replaceSrc($videoTag, $ok);
                 } else {
                     $removed[] = $src;
-                    $videoTag  = preg_replace('#\s+src=(["\'])[^"\']*\1#i', '', $videoTag);
+                    $videoTag  = preg_replace('#\s+(?<![\w-])src=(["\'])[^"\']*\1#i', '', $videoTag);
                 }
             }
             if ($playable) {
                 // 목록만 보고 지나가도 전체를 받지 않도록 메타데이터만 미리 로드, iOS 인라인 재생
-                if (!preg_match('#\bpreload=#i', $videoTag))     $videoTag = substr($videoTag, 0, -1) . ' preload="metadata">';
+                // preload="none" 이면 크기·첫 화면을 못 받아 검은 상자가 되므로 metadata 로 통일
+                $videoTag = preg_replace('#\s+preload=(["\'])[^"\']*\1#i', '', $videoTag);
+                $videoTag = substr($videoTag, 0, -1) . ' preload="metadata">';
                 if (!preg_match('#\bplaysinline\b#i', $videoTag)) $videoTag = substr($videoTag, 0, -1) . ' playsinline>';
                 $block = $videoTag . substr($block, strlen($vm[0]));
             }
@@ -148,12 +150,12 @@ class VideoLinkChecker
 
     private function srcOf(string $tag): ?string
     {
-        return preg_match('#\bsrc=(["\'])([^"\']+)\1#i', $tag, $m) ? $m[2] : null;
+        return preg_match('#(?<![\w-])src=(["\'])([^"\']+)\1#i', $tag, $m) ? $m[2] : null;
     }
 
     private function replaceSrc(string $tag, string $url): string
     {
-        return preg_replace('#\bsrc=(["\'])[^"\']*\1#i', 'src="' . htmlspecialchars($url, ENT_QUOTES) . '"', $tag, 1);
+        return preg_replace('#(?<![\w-])src=(["\'])[^"\']*\1#i', 'src="' . htmlspecialchars($url, ENT_QUOTES) . '"', $tag, 1);
     }
 
     private function client(): Client
