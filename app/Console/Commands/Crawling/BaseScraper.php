@@ -758,6 +758,9 @@ abstract class BaseScraper extends Command
      */
     protected function fixVideoUrls(string $content, string $baseUrl): string
     {
+        // 디시 동영상 플레이어 iframe: 디시 Referer 가 아니면 빈 화면(영상 파일도 디시 Referer 만 허용) → 제거
+        $content = preg_replace('#<iframe\b[^>]*dcinside\.com/board/movie/[^>]*>(\s*</iframe>)?#i', '', $content);
+
         if ($this->videoMode() === 'NONE') {
             return $this->stripVideos($content);
         }
@@ -789,6 +792,21 @@ abstract class BaseScraper extends Command
                 );
 
                 if ($tagName === 'video') {
+                    // 썸네일(poster) 절대 URL 변환 (개드립 등 "/dvs/..." 상대 경로 → 우리 사이트 기준으로 깨짐)
+                    $attrs = preg_replace_callback(
+                        '/(?<![\w-])poster=["\']([^"\']+)["\']/i',
+                        function (array $m) use ($baseUrl): string {
+                            $p = $m[1];
+                            if (str_starts_with($p, '//')) {
+                                $p = 'https:' . $p;
+                            } elseif (!preg_match('#^(https?:|data:)#i', $p)) {
+                                $p = $baseUrl . '/' . ltrim($p, '/');
+                            }
+                            return 'poster="' . $p . '"';
+                        },
+                        $attrs
+                    );
+
                     // lazy-hidden 클래스 제거 (GnuBoard5 lazy-loading 숨김 처리)
                     $attrs = preg_replace_callback(
                         '/\bclass=["\']([^"\']+)["\']/i',

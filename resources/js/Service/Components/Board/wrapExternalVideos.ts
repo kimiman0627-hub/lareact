@@ -79,8 +79,13 @@ function frameDoc(videoHtml: string, id: number): string {
     );
 }
 
+// 디시 동영상 플레이어 iframe: 디시 밖에서는 빈 화면(디시 Referer 만 허용) → 이미 저장된 글에서 숨김
+const DC_MOVIE_IFRAME = /<iframe\b[^>]*dcinside\.com\/board\/movie\/[^>]*>(\s*<\/iframe>)?/gi;
+
 export function wrapExternalVideos(html: string): string {
-    if (!html || !/<video\b/i.test(html)) return html;
+    if (!html) return html;
+    html = html.replace(DC_MOVIE_IFRAME, "");
+    if (!/<video\b/i.test(html)) return html;
 
     let id = 0;
     return html.replace(VIDEO_BLOCK, (original) => {
