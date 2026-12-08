@@ -26,6 +26,17 @@ class VideoHtmlTest extends TestCase
         );
     }
 
+    public function test_보배드림_고정크기_상자와_동영상_없는_빈_상자(): void
+    {
+        $html = '<div class="content-video-wrap" style="width:640px; height:400px;"> <video class="video-js" controls><source src="/file/a.mp4" type="video/mp4"></video> </div><p>글</p>'
+            . '<div class="content-video-wrapper"><div><button aria-label="Play video"></button><div data-visible=""></div></div></div><p>끝</p>';
+
+        $this->assertSame(
+            '<video class="video-js" controls><source src="/file/a.mp4" type="video/mp4"></video><p>글</p><p>끝</p>',
+            VideoHtml::unwrapPlayers($html)
+        );
+    }
+
     public function test_플레이어_상자가_없으면_그대로(): void
     {
         $html = '<div class="x"><video src="/file/a.mp4"></video></div>';

@@ -12,12 +12,14 @@ class VideoHtml
      *
      * 이토랜드: <div class="content-video-wrapper"> 안에 <video> + 로딩 아이콘·큰 재생 버튼·컨트롤 바가
      * Tailwind 클래스로 들어 있어, 우리 사이트(같은 Tailwind)에서 영상 위에 그려지고 고정 높이로 검은 여백이 생김.
+     * 보배드림: <div class="content-video-wrap" style="width:640px;height:400px"> 고정 크기 검은 상자 (모바일에서 넘침).
+     * 동영상이 이미 빠진 빈 상자는 통째로 제거.
      * 나머지 HTML 은 그대로 두려고 DOM 재직렬화 대신 div 깊이를 세어 해당 상자만 교체한다.
      */
     public static function unwrapPlayers(string $html): string
     {
         $offset = 0;
-        $open   = '#<div\b[^>]*class=["\'][^"\']*(?<![\w-])content-video-wrapper(?![\w-])[^"\']*["\'][^>]*>#i';
+        $open   = '#<div\b[^>]*class=["\'][^"\']*(?<![\w-])content-video-wrap(?:per)?(?![\w-])[^"\']*["\'][^>]*>#i';
 
         while (preg_match($open, $html, $m, PREG_OFFSET_CAPTURE, $offset)) {
             $start = $m[0][1];

@@ -38,7 +38,9 @@ class RepairPostVideos extends Command
         $dryRun = (bool) $this->option('dry-run');
 
         $query = DB::table('posts')
-            ->where(fn ($q) => $q->where('content', 'ilike', '%<video%')->orWhere('content', 'ilike', '%<iframe%'))
+            ->where(fn ($q) => $q->where('content', 'ilike', '%<video%')
+                ->orWhere('content', 'ilike', '%<iframe%')
+                ->orWhere('content', 'ilike', '%content-video-wrap%'))
             ->orderBy('post_id');
         if ($this->option('post-id')) {
             $query->where('post_id', (int) $this->option('post-id'));
@@ -99,7 +101,7 @@ class RepairPostVideos extends Command
             return '';
         }, $content);
 
-        // 1-1. 원본 사이트 자체 플레이어 UI (이토랜드 content-video-wrapper: 큰 재생 버튼·컨트롤 바·고정 높이)
+        // 1-1. 원본 사이트 플레이어 상자 (이토랜드 content-video-wrapper: 큰 재생 버튼·컨트롤 바 / 보배드림 content-video-wrap: 640x400 고정, 빈 상자 포함)
         $unwrapped = VideoHtml::unwrapPlayers($content);
         if ($unwrapped !== $content) {
             $summary['fixed']++;
