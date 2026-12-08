@@ -792,7 +792,9 @@ abstract class BaseScraper extends Command
         );
 
         // LINK: 원본 주소 유지 — 우리 사이트에서 재생 안 되는(핫링크 차단, 404, 영상 아님) 동영상은 제거
-        if ($this->videoMode() === 'LINK' && stripos($content, '<video') !== false) {
+        // (텍스트 부족으로 어차피 건너뛸 글은 검사 생략 — 동영상은 글자 수에 영향 없음)
+        if ($this->videoMode() === 'LINK' && stripos($content, '<video') !== false
+            && $this->extractTextLength($content) >= static::MIN_TEXT_LENGTH) {
             $result = $this->videoLinkChecker()->filter($content);
             foreach ($result['removed'] as $src) {
                 $this->line("    동영상 재생 불가, 본문에서 제외: {$src}");
