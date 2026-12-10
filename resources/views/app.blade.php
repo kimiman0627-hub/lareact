@@ -16,7 +16,29 @@
         @if($kakaoKey)
         <meta name="kakao-key" content="{{ $kakaoKey }}" />
         @endif
-        <meta name="twitter:card" content="summary_large_image" />
+        {{-- 검색로봇(네이버 등)은 JS 를 실행하지 않으므로 제목·설명·OG 태그를 서버에서 먼저 출력.
+             inertia 속성이 있어 화면이 뜬 뒤에는 각 페이지의 <Head> 가 이 태그들을 교체한다. --}}
+        @php
+            $seo = (array) ($page['props']['seo'] ?? []);
+            $seoTitle = (string) ($seo['title'] ?? config('app.name') . ' | 커뮤니티 포털');
+            $seoDesc = (string) ($seo['description'] ?? '다양한 주제의 게시글을 읽고 쓰는 커뮤니티 포털입니다. 유머, 연예, 스포츠, 게임, 주식 등 다양한 카테고리의 인기 게시글을 만나보세요.');
+            $seoUrl = (string) ($seo['canonical'] ?? url()->current());
+            $seoType = (string) ($seo['ogType'] ?? 'website');
+            $seoImage = $seo['ogImage'] ?? null;
+        @endphp
+        <title inertia>{{ $seoTitle }}</title>
+        <meta name="description" content="{{ $seoDesc }}" inertia />
+        <link rel="canonical" href="{{ $seoUrl }}" inertia />
+        <meta property="og:type" content="{{ $seoType }}" inertia />
+        <meta property="og:title" content="{{ $seoTitle }}" inertia />
+        <meta property="og:description" content="{{ $seoDesc }}" inertia />
+        <meta property="og:url" content="{{ $seoUrl }}" inertia />
+        @if($seoImage)
+        <meta property="og:image" content="{{ $seoImage }}" inertia />
+        @endif
+        <meta name="twitter:card" content="{{ $seoImage ? 'summary_large_image' : 'summary' }}" inertia />
+        <meta name="twitter:title" content="{{ $seoTitle }}" inertia />
+        <meta name="twitter:description" content="{{ $seoDesc }}" inertia />
         @inertiaHead
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/service.tsx'])
